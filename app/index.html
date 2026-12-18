@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Sign Maker: printable LED neon casings</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="view"></canvas>
+  <div id="drawPane" hidden>
+    <canvas></canvas>
+    <div class="drawbar" role="toolbar" aria-label="Drawing tools">
+      <button data-act="free" data-tool class="on" title="Draw freehand">Freehand</button>
+      <button data-act="line" data-tool title="Tap points for straight lines">Lines</button>
+      <button data-act="select" data-tool title="Tap a stroke, then drag to move it or drag the round handle to rotate (Shift: 15° steps)">Move</button>
+      <button data-act="erase" data-tool title="Tap a stroke to remove it">Erase</button>
+      <span class="sep"></span>
+      <button data-act="finish" hidden>Finish line</button>
+      <button data-act="all" hidden title="Select every drawn stroke">All</button>
+      <button data-act="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button data-act="clear">Clear</button>
+      <button data-act="fit" title="Fit the view">Fit</button>
+    </div>
+  </div>
+  <div id="busy" hidden>Building…</div>
+  <div class="viewbar" role="radiogroup" aria-label="View">
+    <button data-view="draw">Draw</button>
+    <button data-view="lit" class="on">Lit</button>
+    <button data-view="sections">Print sections</button>
+    <button data-view="day">Daylight</button>
+  </div>
+</main>
+
+<aside id="panel">
+  <header>
+    <h1>Neon Sign Maker</h1>
+    <p>Type it or draw it, pick a font, download the parts. Each tube is an opaque back and a clip-on translucent lens, cut into sections that fit your printer.</p>
+  </header>
+
+  <section>
+    <label for="text">Text <small>(or leave it empty and <a href="#" id="goDraw">draw your own</a>)</small></label>
+    <textarea id="text" rows="2" spellcheck="false">Hello</textarea>
+    <label for="font">Font <small>(single-line fonts: the tube follows the stroke)</small></label>
+    <select id="font"></select>
+    <div class="fontbtns">
+      <button type="button" id="addFont" title="Load a single-line SVG font from your computer">Add your own font…</button>
+      <button type="button" id="removeFont" hidden>Remove it</button>
+      <input type="file" id="fontFile" accept=".svg,image/svg+xml" hidden>
+    </div>
+    <p id="fontMsg" class="fontmsg" hidden></p>
+    <div class="row">
+      <label>Letter height <output for="height"></output>
+        <input id="height" type="range" min="80" max="600" step="5" value="250"></label>
+    </div>
+    <div class="row">
+      <label>Letter spacing <output for="tracking"></output>
+        <input id="tracking" type="range" min="-40" max="150" step="1" value="0"></label>
+    </div>
+    <div class="row">
+      <label>Line spacing <output for="lineSpacing"></output>
+        <input id="lineSpacing" type="range" min="0.7" max="2" step="0.05" value="1.0"></label>
+    </div>
+    <label class="check"><input id="connect" type="checkbox" checked><span>Join everything into one piece<small>Dark connectors with a flat lid carry the wires between tubes.</small></span></label>
+    <label>Letters
+      <select id="letters">
+        <option value="whole">Whole: strokes merge where they touch or cross</option>
+        <option value="broken">Broken: gaps where strokes cross</option>
+      </select></label>
+    <div class="join" id="joinOpts">
+      <label>Join at
+        <select id="joinMode">
+          <option value="bottom" selected>Bottom rail</option>
+          <option value="nearest">Nearest points</option>
+          <option value="ends">Tube ends</option>
+        </select></label>
+      <label>Junction
+        <select id="junction">
+          <option value="T">T (square on)</option>
+          <option value="Y">Y (45°)</option>
+        </select></label>
+    </div>
+    <div class="row color">
+      <label for="color">Glow colour</label>
+      <input id="color" type="color" value="#ff2e7e">
+    </div>
+  </section>
+
+  <section id="stats" aria-live="polite"></section>
+
+  <section class="downloads">
+    <button id="dlZip" class="primary">Download print files (.zip)</button>
+    <button id="dlTest">Download clip test pieces</button>
+    <p class="hint">Print the two 100 mm test pieces first and check the snap fit, then adjust <em>Snap clearance</em> below.</p>
+  </section>
+
+  <details>
+    <summary>Tube and printer settings</summary>
+    <div class="row"><label>Tube width <output for="tube"></output>
+      <input id="tube" type="range" min="16" max="40" step="1" value="20"></label></div>
+    <div class="row"><label>Snap clearance <output for="clearance"></output>
+      <input id="clearance" type="range" min="0.05" max="0.4" step="0.01" value="0.15"></label></div>
+    <div class="row"><label>Corner rounding <output for="cornerR"></output>
+      <input id="cornerR" type="range" min="0" max="40" step="1" value="15"></label></div>
+    <div class="row"><label>Smoothing <output for="smooth"></output>
+      <input id="smooth" type="range" min="0" max="40" step="1" value="6"></label></div>
+    <div class="row"><label>Gap at crossings <output for="gapClear"></output>
+      <input id="gapClear" type="range" min="0" max="20" step="1" value="3"></label></div>
+    <div class="row"><label>Max section length <output for="sectionLen"></output>
+      <input id="sectionLen" type="range" min="60" max="400" step="5" value="180"></label></div>
+    <div class="row two">
+      <label>Bed X (mm) <input id="bedX" type="number" min="100" max="1000" value="256"></label>
+      <label>Bed Y (mm) <input id="bedY" type="number" min="100" max="1000" value="256"></label>
+    </div>
+  </details>
+
+  <footer>
+    Fonts: Hershey, EMS and Relief single-line fonts (public domain / SIL OFL, credits in fonts/CREDITS.md). Your own fonts: any single-line SVG font. Preview: three.js.
+  </footer>
+</aside>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

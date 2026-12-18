@@ -1,0 +1,8 @@
+# generated renders, STLs, test output and screenshots
+outputs/
+uploads/
+__pycache__/
+*.pyc
+node_modules/
+*.zip
+*.tar.gz
